@@ -1,53 +1,177 @@
-/**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://reactnativeunistyles.vercel.app), etc.
- */
-
 import { Platform } from 'react-native';
-
-const tintColorLight = '#0a7ea4';
-const tintColorDark = '#fff';
 
 export const Colors = {
   light: {
-    text: '#11181C',
-    background: '#fff',
-    tint: tintColorLight,
-    icon: '#687076',
-    tabIconDefault: '#687076',
-    tabIconSelected: tintColorLight,
+    primary: '#154212',
+    onPrimary: '#ffffff',
+    primaryContainer: '#2d5a27',
+    onPrimaryContainer: '#9dd090',
+    inversePrimary: '#a1d494',
+    secondary: '#4059aa',
+    onSecondary: '#ffffff',
+    secondaryContainer: '#8fa7fe',
+    onSecondaryContainer: '#1d3989',
+    tertiary: '#2c3a4d',
+    onTertiary: '#ffffff',
+    tertiaryContainer: '#435165',
+    onTertiaryContainer: '#b5c4db',
+    error: '#ba1a1a',
+    onError: '#ffffff',
+    errorContainer: '#ffdad6',
+    onErrorContainer: '#93000a',
+    background: '#f9faf2',
+    onBackground: '#191c18',
+    surface: '#f9faf2',
+    surfaceBright: '#f9faf2',
+    surfaceDim: '#d9dbd3',
+    surfaceContainerLowest: '#ffffff',
+    surfaceContainerLow: '#f3f4ed',
+    surfaceContainer: '#edefe7',
+    surfaceContainerHigh: '#e7e9e1',
+    surfaceContainerHighest: '#e2e3dc',
+    surfaceVariant: '#e2e3dc',
+    onSurface: '#191c18',
+    onSurfaceVariant: '#42493e',
+    inverseSurface: '#2e312c',
+    inverseOnSurface: '#f0f1ea',
+    outline: '#72796e',
+    outlineVariant: '#c2c9bb',
+    surfaceTint: '#3b6934',
+    text: '#191c18',
+    tint: '#154212',
+    icon: '#72796e',
+    tabIconDefault: '#72796e',
+    tabIconSelected: '#154212',
   },
   dark: {
-    text: '#ECEDEE',
-    background: '#151718',
-    tint: tintColorDark,
-    icon: '#9BA1A6',
-    tabIconDefault: '#9BA1A6',
-    tabIconSelected: tintColorDark,
+    primary: '#a1d494',
+    onPrimary: '#003a03',
+    primaryContainer: '#2d5a27',
+    onPrimaryContainer: '#9dd090',
+    inversePrimary: '#154212',
+    secondary: '#b6c4ff',
+    onSecondary: '#002b7c',
+    secondaryContainer: '#2b4494',
+    onSecondaryContainer: '#dbe1ff',
+    tertiary: '#b9c7df',
+    onTertiary: '#243243',
+    tertiaryContainer: '#3b495c',
+    onTertiaryContainer: '#d5e3fc',
+    error: '#ffb4ab',
+    onError: '#690005',
+    errorContainer: '#93000a',
+    onErrorContainer: '#ffdad6',
+    background: '#191c18',
+    onBackground: '#e2e3dc',
+    surface: '#191c18',
+    surfaceBright: '#3a3d37',
+    surfaceDim: '#191c18',
+    surfaceContainerLowest: '#0e110d',
+    surfaceContainerLow: '#1d1f1a',
+    surfaceContainer: '#21231f',
+    surfaceContainerHigh: '#2b2d29',
+    surfaceContainerHighest: '#363833',
+    surfaceVariant: '#42493e',
+    onSurface: '#e2e3dc',
+    onSurfaceVariant: '#c2c9bb',
+    inverseSurface: '#e2e3dc',
+    inverseOnSurface: '#2e312c',
+    outline: '#8c9388',
+    outlineVariant: '#42493e',
+    surfaceTint: '#a1d494',
+    text: '#e2e3dc',
+    tint: '#a1d494',
+    icon: '#8c9388',
+    tabIconDefault: '#8c9388',
+    tabIconSelected: '#a1d494',
+  },
+};
+
+export type ColorScheme = keyof typeof Colors;
+export type ColorToken = keyof typeof Colors.light;
+
+export const Spacing = {
+  xs: 4,
+  sm: 8,
+  base: 4,
+  md: 16,
+  lg: 24,
+  xl: 40,
+  containerMargin: 20,
+  gutter: 16,
+};
+
+export const Radius = {
+  sm: 4,
+  DEFAULT: 8,
+  lg: 8,
+  xl: 12,
+  full: 9999,
+};
+
+export const Typography = {
+  displayLg: {
+    fontSize: 48,
+    lineHeight: 56,
+    fontWeight: '700' as const,
+    letterSpacing: -0.02,
+  },
+  headlineLg: {
+    fontSize: 32,
+    lineHeight: 40,
+    fontWeight: '700' as const,
+    letterSpacing: -0.01,
+  },
+  headlineLgMobile: {
+    fontSize: 24,
+    lineHeight: 32,
+    fontWeight: '700' as const,
+  },
+  headlineMd: {
+    fontSize: 24,
+    lineHeight: 32,
+    fontWeight: '600' as const,
+  },
+  bodyLg: {
+    fontSize: 18,
+    lineHeight: 28,
+    fontWeight: '400' as const,
+  },
+  bodyMd: {
+    fontSize: 16,
+    lineHeight: 24,
+    fontWeight: '400' as const,
+  },
+  labelLg: {
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: '600' as const,
+    letterSpacing: 0.01,
+  },
+  labelSm: {
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '500' as const,
   },
 };
 
 export const Fonts = Platform.select({
   ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
+    sans: 'Inter',
     serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
     rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
     mono: 'ui-monospace',
   },
   default: {
-    sans: 'normal',
+    sans: 'Inter',
     serif: 'serif',
     rounded: 'normal',
     mono: 'monospace',
   },
   web: {
-    sans: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+    sans: "Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
     serif: "Georgia, 'Times New Roman', serif",
-    rounded: "'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif",
-    mono: "SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
+    rounded: "'SF Pro Rounded', sans-serif",
+    mono: "SFMono-Regular, Menlo, Monaco, Consolas, monospace",
   },
 });
