@@ -7,17 +7,33 @@ import {
   Switch,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { Colors } from '@/constants/theme';
-import { TabScreenLayout } from '@/components/TabScreenLayout';
 
 export default function ProfileScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? 'light'];
   const [biometricEnabled, setBiometricEnabled] = useState(true);
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
 
   return (
-    <TabScreenLayout activeTab="profile" contentPadding={false}>
+    <View style={[styles.screen, { backgroundColor: colors.surfaceBright }]}>
+      {/* Header */}
+      <View style={[styles.header, { backgroundColor: colors.surface, paddingTop: insets.top + 8 }]}>
+        <Pressable
+          onPress={() => router.back()}
+          style={styles.iconButton}
+          android_ripple={{ color: colors.surfaceVariant, borderless: true }}
+        >
+          <MaterialIcons name="arrow-back" size={24} color={colors.onSurfaceVariant} />
+        </Pressable>
+        <Text style={[styles.headerTitle, { color: colors.onSurface }]}>Profile</Text>
+        <View style={styles.iconButton} />
+      </View>
+
       <View style={styles.content}>
         {/* User Profile Card */}
         <View
@@ -194,12 +210,40 @@ export default function ProfileScreen() {
           </Text>
         </View>
       </View>
-    </TabScreenLayout>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+  },
+  header: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingBottom: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+    elevation: 2,
+  },
+  headerTitle: {
+    fontSize: 20,
+    lineHeight: 28,
+    fontWeight: '600',
+  },
+  iconButton: {
+    padding: 8,
+    borderRadius: 9999,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   content: {
+    flex: 1,
     padding: 20,
     gap: 24,
     alignItems: 'center',

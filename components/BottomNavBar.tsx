@@ -6,13 +6,13 @@ import { useRouter } from 'expo-router';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { Colors } from '@/constants/theme';
 
-export type TabId = 'home' | 'history' | 'points' | 'profile' | 'support';
+export type TabId = 'home' | 'history' | 'points' | 'buy' | 'support';
 
 const TAB_ROUTES: Record<TabId, string> = {
   home: '/(tabs)',
   history: '/(tabs)/history',
   points: '/(tabs)/collection-points',
-  profile: '/(tabs)/profile',
+  buy: '/(tabs)/buy',
   support: '/(tabs)/support',
 };
 
@@ -20,7 +20,7 @@ const tabs: { id: TabId; label: string; icon: keyof typeof MaterialIcons.glyphMa
   { id: 'home', label: 'Home', icon: 'home' },
   { id: 'history', label: 'History', icon: 'history' },
   { id: 'points', label: 'Nearby', icon: 'location-on' },
-  { id: 'profile', label: 'Profile', icon: 'person' },
+  { id: 'buy', label: 'Buy', icon: 'shopping-cart' },
   { id: 'support', label: 'Support', icon: 'support-agent' },
 ];
 

@@ -39,10 +39,10 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="profile"
+        name="buy"
         options={{
-          title: 'Profile',
-          tabBarIcon: ({ color }) => <MaterialIcons name="person" size={28} color={color} />,
+          title: 'Buy',
+          tabBarIcon: ({ color }) => <MaterialIcons name="shopping-cart" size={28} color={color} />,
         }}
       />
       <Tabs.Screen
@@ -50,6 +50,12 @@ export default function TabLayout() {
         options={{
           title: 'Support',
           tabBarIcon: ({ color }) => <MaterialIcons name="support-agent" size={28} color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="profile"
+        options={{
+          href: null,
         }}
       />
       <Tabs.Screen
