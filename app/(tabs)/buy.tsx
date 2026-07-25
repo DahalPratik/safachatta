@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -6,11 +6,13 @@ import {
   StyleSheet,
   Alert,
   Modal,
+  ActivityIndicator,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { Colors } from '@/constants/theme';
 import { TabScreenLayout } from '@/components/TabScreenLayout';
+import { fetchProducts, createOrder } from '@/services/api';
 
 type Category = 'manure' | 'recyclables';
 
@@ -18,115 +20,12 @@ interface Product {
   id: string;
   name: string;
   category: Category;
-  price: string;
+  price: number;
   unit: string;
   description: string;
-  icon: string;
-  inStock: boolean;
+  icon_name: string;
+  in_stock: boolean;
 }
-
-const PRODUCTS: Product[] = [
-  {
-    id: 'compost-manure',
-    name: 'Organic Compost Manure',
-    category: 'manure',
-    price: 'Rs. 80',
-    unit: 'per kg',
-    description: 'Rich organic compost made from kitchen and garden waste. Perfect for vegetables and flowers.',
-    icon: 'eco',
-    inStock: true,
-  },
-  {
-    id: 'vermicompost',
-    name: 'Vermicompost',
-    category: 'manure',
-    price: 'Rs. 120',
-    unit: 'per kg',
-    description: 'Earthworm-processed manure packed with nutrients. Ideal for organic farming.',
-    icon: 'grass',
-    inStock: true,
-  },
-  {
-    id: 'neem-cake',
-    name: 'Neem Cake Manure',
-    category: 'manure',
-    price: 'Rs. 60',
-    unit: 'per kg',
-    description: 'Natural pest-repellent manure. Enriches soil and protects plants from nematodes.',
-    icon: 'park',
-    inStock: true,
-  },
-  {
-    id: 'vermiwash',
-    name: 'Vermiwash Liquid',
-    category: 'manure',
-    price: 'Rs. 150',
-    unit: 'per litre',
-    description: 'Liquid fertiliser collected from vermicompost beds. Great for foliar spray.',
-    icon: 'water-drop',
-    inStock: false,
-  },
-  {
-    id: 'pet-bottles',
-    name: 'PET Plastic Bottles',
-    category: 'recyclables',
-    price: 'Rs. 30',
-    unit: 'per kg',
-    description: 'Clean, sorted PET bottles. Accepted for recycling — water, soda, and juice bottles.',
-    icon: 'local-drink',
-    inStock: true,
-  },
-  {
-    id: 'newspaper',
-    name: 'Old Newspapers',
-    category: 'recyclables',
-    price: 'Rs. 15',
-    unit: 'per kg',
-    description: 'Dry newspapers and magazines. Keep them separate from wet or glossy paper.',
-    icon: 'description',
-    inStock: true,
-  },
-  {
-    id: 'cardboard',
-    name: 'Cardboard Boxes',
-    category: 'recyclables',
-    price: 'Rs. 10',
-    unit: 'per kg',
-    description: 'Flattened cardboard and cartons. Remove tape and staples for best price.',
-    icon: 'inventory-2',
-    inStock: true,
-  },
-  {
-    id: 'glass-bottles',
-    name: 'Glass Bottles & Jars',
-    category: 'recyclables',
-    price: 'Rs. 5',
-    unit: 'per kg',
-    description: 'Clear, green, and brown glass. Rinse before dropping off.',
-    icon: 'emoji_events',
-    inStock: true,
-  },
-  {
-    id: 'aluminium-cans',
-    name: 'Aluminium Cans',
-    category: 'recyclables',
-    price: 'Rs. 100',
-    unit: 'per kg',
-    description: 'Beverage cans and clean aluminium. High recycling value — don\'t toss them!',
-    icon: 'blur-on',
-    inStock: true,
-  },
-  {
-    id: 'scrap-metal',
-    name: 'Mixed Scrap Metal',
-    category: 'recyclables',
-    price: 'Rs. 45',
-    unit: 'per kg',
-    description: 'Iron, steel, and mixed metals. Accepted at facility collection points.',
-    icon: 'settings',
-    inStock: false,
-  },
-];
 
 const CATEGORIES: { id: Category; label: string; icon: string }[] = [
   { id: 'manure', label: 'Manure & Compost', icon: 'spa' },
@@ -139,8 +38,18 @@ export default function BuyScreen() {
   const [activeCategory, setActiveCategory] = useState<Category>('manure');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [detailVisible, setDetailVisible] = useState(false);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [ordering, setOrdering] = useState(false);
 
-  const filteredProducts = PRODUCTS.filter((p) => p.category === activeCategory);
+  useEffect(() => {
+    fetchProducts()
+      .then((data) => setProducts(data as Product[]))
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
+
+  const filteredProducts = products.filter((p) => p.category === activeCategory);
 
   const handleProductPress = (product: Product) => {
     setSelectedProduct(product);
@@ -197,7 +106,11 @@ export default function BuyScreen() {
 
         {/* Products */}
         <View style={styles.productList}>
-          {filteredProducts.map((product) => (
+          {loading ? (
+            <View style={{ padding: 32, alignItems: 'center' }}>
+              <ActivityIndicator size="large" color={colors.primary} />
+            </View>
+          ) : filteredProducts.map((product) => (
             <Pressable
               key={product.id}
               style={[
@@ -205,7 +118,7 @@ export default function BuyScreen() {
                 {
                   backgroundColor: colors.surfaceContainerLowest,
                   borderColor: colors.outlineVariant,
-                  opacity: product.inStock ? 1 : 0.6,
+                  opacity: product.in_stock ? 1 : 0.6,
                 },
               ]}
               onPress={() => handleProductPress(product)}
@@ -213,7 +126,7 @@ export default function BuyScreen() {
             >
               <View style={[styles.productIcon, { backgroundColor: activeCategory === 'manure' ? colors.tertiaryContainer : colors.secondaryContainer }]}>
                 <MaterialIcons
-                  name={product.icon as any}
+                  name={product.icon_name as any}
                   size={24}
                   color={activeCategory === 'manure' ? colors.onTertiaryContainer : colors.onSecondaryContainer}
                 />
@@ -223,7 +136,7 @@ export default function BuyScreen() {
                   <Text style={[styles.productName, { color: colors.onSurface }]} numberOfLines={1}>
                     {product.name}
                   </Text>
-                  {!product.inStock && (
+                  {!product.in_stock && (
                     <View style={[styles.outOfStockBadge, { backgroundColor: colors.errorContainer }]}>
                       <Text style={[styles.outOfStockText, { color: colors.onErrorContainer }]}>Soon</Text>
                     </View>
@@ -234,7 +147,7 @@ export default function BuyScreen() {
                 </Text>
               </View>
               <View style={styles.priceBlock}>
-                <Text style={[styles.productPrice, { color: colors.primary }]}>{product.price}</Text>
+                <Text style={[styles.productPrice, { color: colors.primary }]}>Rs. {product.price}</Text>
                 <Text style={[styles.productUnit, { color: colors.onSurfaceVariant }]}>{product.unit}</Text>
               </View>
             </Pressable>
@@ -250,7 +163,7 @@ export default function BuyScreen() {
               <View style={styles.modalTitleRow}>
                 <View style={[styles.modalHeaderIcon, { backgroundColor: selectedProduct?.category === 'manure' ? colors.tertiaryContainer : colors.secondaryContainer }]}>
                   <MaterialIcons
-                    name={(selectedProduct?.icon ?? 'info') as any}
+                    name={(selectedProduct?.icon_name ?? 'info') as any}
                     size={18}
                     color={selectedProduct?.category === 'manure' ? colors.onTertiaryContainer : colors.onSecondaryContainer}
                   />
@@ -273,12 +186,12 @@ export default function BuyScreen() {
               <View style={[styles.priceRow, { backgroundColor: `${colors.primaryContainer}30` }]}>
                 <Text style={[styles.detailPriceLabel, { color: colors.onSurfaceVariant }]}>Price</Text>
                 <View style={styles.detailPriceRight}>
-                  <Text style={[styles.detailPrice, { color: colors.primary }]}>{selectedProduct?.price}</Text>
+                  <Text style={[styles.detailPrice, { color: colors.primary }]}>Rs. {selectedProduct?.price}</Text>
                   <Text style={[styles.detailUnit, { color: colors.onSurfaceVariant }]}>{selectedProduct?.unit}</Text>
                 </View>
               </View>
 
-              {!selectedProduct?.inStock && (
+              {!selectedProduct?.in_stock && (
                 <View style={[styles.outOfStockBanner, { backgroundColor: `${colors.errorContainer}30` }]}>
                   <MaterialIcons name="schedule" size={16} color={colors.error} />
                   <Text style={[styles.outOfStockBannerText, { color: colors.error }]}>
@@ -293,22 +206,31 @@ export default function BuyScreen() {
                 style={[
                   styles.primaryBtn,
                   {
-                    backgroundColor: selectedProduct?.inStock ? colors.primary : colors.surfaceContainerHigh,
+                    backgroundColor: selectedProduct?.in_stock ? colors.primary : colors.surfaceContainerHigh,
                   },
                 ]}
                 android_ripple={{ color: colors.surfaceTint }}
-                disabled={!selectedProduct?.inStock}
-                onPress={() => {
-                  setDetailVisible(false);
-                  Alert.alert(
-                    'Order Placed',
-                    `${selectedProduct?.name} has been added to your order. We'll notify you when it's ready for pickup.`
-                  );
+                disabled={!selectedProduct?.in_stock || ordering}
+                onPress={async () => {
+                  if (!selectedProduct) return;
+                  setOrdering(true);
+                  try {
+                    await createOrder(selectedProduct.id, 1, selectedProduct.price);
+                    setDetailVisible(false);
+                    Alert.alert(
+                      'Order Placed',
+                      `${selectedProduct.name} has been added to your order. We'll notify you when it's ready for pickup.`
+                    );
+                  } catch {
+                    Alert.alert('Error', 'Failed to place order. Please try again.');
+                  } finally {
+                    setOrdering(false);
+                  }
                 }}
               >
-                <MaterialIcons name="shopping-cart" size={18} color={selectedProduct?.inStock ? colors.onPrimary : colors.outline} />
-                <Text style={[styles.primaryBtnText, { color: selectedProduct?.inStock ? colors.onPrimary : colors.outline }]}>
-                  {selectedProduct?.inStock ? 'Place Order' : 'Notify When Available'}
+                <MaterialIcons name="shopping-cart" size={18} color={selectedProduct?.in_stock ? colors.onPrimary : colors.outline} />
+                <Text style={[styles.primaryBtnText, { color: selectedProduct?.in_stock ? colors.onPrimary : colors.outline }]}>
+                  {ordering ? 'Placing...' : selectedProduct?.in_stock ? 'Place Order' : 'Notify When Available'}
                 </Text>
               </Pressable>
             </View>

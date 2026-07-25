@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   View,
   Text,
@@ -9,6 +9,8 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { Colors } from '@/constants/theme';
 import { TabScreenLayout } from '@/components/TabScreenLayout';
+import { fetchWasteTransactions } from '@/services/api';
+import { supabase } from '@/services/supabase';
 
 interface DayRecord {
   organic: number;
@@ -20,6 +22,14 @@ interface DayRecord {
 
 interface MonthData {
   [day: number]: DayRecord;
+}
+
+interface RawTransaction {
+  id: string;
+  qr_code_id: string;
+  weight_kg: number;
+  amount_impact: number;
+  created_at: string;
 }
 
 const MOCK_DATA: { [key: string]: MonthData } = {
@@ -53,6 +63,30 @@ const MOCK_DATA: { [key: string]: MonthData } = {
     27: { organic: 4.1, inorganic: 2.0, recyclable: 1.1 },
   },
 };
+
+function buildMonthDataFromTx(rows: RawTransaction[]): { [key: string]: MonthData } {
+  const map: { [key: string]: MonthData } = {};
+  for (const tx of rows) {
+    const d = new Date(tx.created_at);
+    const key = `${d.getFullYear()}-${d.getMonth()}`;
+    const day = d.getDate();
+    if (!map[key]) map[key] = {};
+    if (!map[key][day]) map[key][day] = { organic: 0, inorganic: 0, recyclable: 0 };
+    const rec = map[key][day];
+    if (tx.qr_code_id.includes('INORGANIC')) {
+      rec.inorganic += tx.weight_kg;
+    } else if (tx.qr_code_id.includes('RECYCLABLE')) {
+      rec.recyclable += tx.weight_kg;
+    } else if (tx.qr_code_id.includes('ORGANIC')) {
+      rec.organic += tx.weight_kg;
+    }
+    // Round to 1 decimal
+    rec.organic = Math.round(rec.organic * 10) / 10;
+    rec.inorganic = Math.round(rec.inorganic * 10) / 10;
+    rec.recyclable = Math.round(rec.recyclable * 10) / 10;
+  }
+  return map;
+}
 
 const ORGANIC_RATE = 0;
 const INORGANIC_RATE = -20;
@@ -103,9 +137,46 @@ export default function TransactionHistoryScreen() {
   const [selectedMonth, setSelectedMonth] = useState(today.getMonth());
   const [expandedDay, setExpandedDay] = useState<number | null>(null);
   const [showMonthPicker, setShowMonthPicker] = useState(false);
+  const [allData, setAllData] = useState<{ [key: string]: MonthData }>(MOCK_DATA);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadTransactions = async () => {
+      try {
+        const txs = await fetchWasteTransactions();
+        if (!cancelled) {
+          const dbData = buildMonthDataFromTx(txs as RawTransaction[]);
+          setAllData((prev) => ({ ...prev, ...dbData }));
+        }
+      } catch (err) {
+        console.warn('fetchWasteTransactions error:', err);
+      }
+    };
+
+    loadTransactions();
+
+    const channel = supabase
+      .channel('waste-tx-realtime')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'waste_transactions' },
+        () => {
+          if (!cancelled) loadTransactions();
+        },
+      )
+      .subscribe((status) => {
+        if (!cancelled) console.log('[Realtime] waste_transactions:', status);
+      });
+
+    return () => {
+      cancelled = true;
+      supabase.removeChannel(channel);
+    };
+  }, []);
 
   const dataKey = useMemo(() => getDataKey(selectedYear, selectedMonth), [selectedYear, selectedMonth]);
-  const monthData = MOCK_DATA[dataKey] ?? EMPTY_MONTH;
+  const monthData = allData[dataKey] ?? EMPTY_MONTH;
 
   const sortedDays = useMemo(() => {
     return Object.keys(monthData)

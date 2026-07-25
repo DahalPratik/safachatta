@@ -12,6 +12,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { Colors } from '@/constants/theme';
 import { TabScreenLayout } from '@/components/TabScreenLayout';
+import { useCitizen } from '@/hooks/use-citizen';
 
 const DAILY_TIPS = [
   { tip: 'Rinse containers before recycling — food residue contaminates an entire batch.', icon: 'water-drop' },
@@ -57,6 +58,7 @@ export default function HomeDashboard() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? 'light'];
   const { height: screenHeight } = useWindowDimensions();
+  const { citizen } = useCitizen();
   const [rechargeVisible, setRechargeVisible] = useState(false);
   const [pickupVisible, setPickupVisible] = useState(false);
   const [selectedAmount, setSelectedAmount] = useState<number | null>(null);
@@ -83,7 +85,7 @@ export default function HomeDashboard() {
                 Current Balance
               </Text>
               <Text style={[styles.walletBalance, { color: colors.inversePrimary }]}>
-                Rs. 450.00
+                Rs. {(citizen?.wallet_balance ?? 500).toFixed(2)}
               </Text>
             </View>
             <View style={[styles.rebateBadge, { borderColor: `${colors.inversePrimary}50` }]}>
@@ -224,7 +226,7 @@ export default function HomeDashboard() {
               <View style={[styles.infoRow, { backgroundColor: `${colors.primaryContainer}30` }]}>
                 <MaterialIcons name="info-outline" size={16} color={colors.primary} />
                 <Text style={[styles.infoText, { color: colors.primary }]}>
-                  Current Balance: Rs. 450.00
+                  Current Balance: Rs. {(citizen?.wallet_balance ?? 500).toFixed(2)}
                 </Text>
               </View>
             </View>

@@ -1,4 +1,5 @@
 import { TabScreenLayout } from '@/components/TabScreenLayout';
+import { submitReport } from '@/services/api';
 import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -225,10 +226,15 @@ export default function SupportScreen() {
     setReportModalVisible(true);
   };
 
-  const handleSubmitReport = () => {
+  const handleSubmitReport = async () => {
     if (!selectedIssue) {
       Alert.alert('Select an issue', 'Please select the type of issue before submitting.');
       return;
+    }
+    try {
+      await submitReport(selectedIssue, reportComment);
+    } catch {
+      // Submit locally even if Supabase fails
     }
     setReportSubmitted(true);
   };
