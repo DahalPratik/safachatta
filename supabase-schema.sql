@@ -173,25 +173,29 @@ ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE reports ENABLE ROW LEVEL SECURITY;
 ALTER TABLE collection_points ENABLE ROW LEVEL SECURITY;
 
--- Citizens: public read (needed for realtime without auth)
+-- Wallet transactions: public read and insert for demo
+DROP POLICY IF EXISTS "wallet_tx_select_own" ON wallet_transactions;
+DROP POLICY IF EXISTS "wallet_tx_insert_own" ON wallet_transactions;
+CREATE POLICY "wallet_tx_select_public" ON wallet_transactions
+  FOR SELECT USING (true);
+CREATE POLICY "wallet_tx_insert_public" ON wallet_transactions
+  FOR INSERT WITH CHECK (true);
+
+-- Citizens: public read + allow RPC updates
 CREATE POLICY "citizens_select_public" ON citizens
   FOR SELECT USING (true);
-CREATE POLICY "citizens_update_own" ON citizens
-  FOR UPDATE USING (auth.uid() = id);
+CREATE POLICY "citizens_update_all" ON citizens
+  FOR UPDATE USING (true);
 
--- QR bags: own only
-CREATE POLICY "qr_bags_select_own" ON qr_bags
-  FOR SELECT USING (citizen_id = auth.uid());
+-- QR bags: public read
+CREATE POLICY "qr_bags_select_public" ON qr_bags
+  FOR SELECT USING (true);
 
--- Waste transactions: own only
-CREATE POLICY "waste_tx_select_own" ON waste_transactions
-  FOR SELECT USING (citizen_id = auth.uid());
+-- Waste transactions: public read
+CREATE POLICY "waste_tx_select_public" ON waste_transactions
+  FOR SELECT USING (true);
 
--- Wallet transactions: own only
-CREATE POLICY "wallet_tx_select_own" ON wallet_transactions
-  FOR SELECT USING (citizen_id = auth.uid());
-CREATE POLICY "wallet_tx_insert_own" ON wallet_transactions
-  FOR INSERT WITH CHECK (citizen_id = auth.uid());
+-- Wallet transactions: already created above
 
 -- Collection schedules: public read
 CREATE POLICY "schedules_select_public" ON collection_schedules
@@ -201,17 +205,17 @@ CREATE POLICY "schedules_select_public" ON collection_schedules
 CREATE POLICY "products_select_public" ON products
   FOR SELECT USING (true);
 
--- Orders: own only
-CREATE POLICY "orders_select_own" ON orders
-  FOR SELECT USING (citizen_id = auth.uid());
-CREATE POLICY "orders_insert_own" ON orders
-  FOR INSERT WITH CHECK (citizen_id = auth.uid());
+-- Orders: public read and insert for demo
+CREATE POLICY "orders_select_public" ON orders
+  FOR SELECT USING (true);
+CREATE POLICY "orders_insert_public" ON orders
+  FOR INSERT WITH CHECK (true);
 
--- Reports: own only
-CREATE POLICY "reports_select_own" ON reports
-  FOR SELECT USING (citizen_id = auth.uid());
-CREATE POLICY "reports_insert_own" ON reports
-  FOR INSERT WITH CHECK (citizen_id = auth.uid());
+-- Reports: public read and insert for demo
+CREATE POLICY "reports_select_public" ON reports
+  FOR SELECT USING (true);
+CREATE POLICY "reports_insert_public" ON reports
+  FOR INSERT WITH CHECK (true);
 
 -- Collection points: public read
 CREATE POLICY "points_select_public" ON collection_points
@@ -320,3 +324,148 @@ CREATE TRIGGER products_updated_at
 CREATE TRIGGER orders_updated_at
   BEFORE UPDATE ON orders
   FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+
+-- ============================================================
+-- RPC: process_bag_scan
+-- Inserts a waste transaction, updates wallet balance, and
+-- logs the wallet change in wallet_transactions.
+-- Rates: organic = 0, inorganic = -20/kg, recyclable = +12/kg
+-- ============================================================
+CREATE OR REPLACE FUNCTION process_bag_scan(
+  p_qr_code_id TEXT,
+  p_weight_kg  DECIMAL
+)
+RETURNS JSON AS $$
+DECLARE
+  v_citizen_id   UUID;
+  v_bag_type     TEXT;
+  v_amount_impact DECIMAL;
+  v_new_balance  DECIMAL;
+  v_description  TEXT;
+  v_wallet_type  TEXT;
+BEGIN
+  -- Look up the QR bag
+  SELECT citizen_id, bag_type
+    INTO v_citizen_id, v_bag_type
+    FROM qr_bags
+    WHERE qr_code_id = p_qr_code_id;
+
+  IF v_citizen_id IS NULL THEN
+    RAISE EXCEPTION 'QR bag not found: %', p_qr_code_id;
+  END IF;
+
+  -- Calculate amount impact based on waste type
+  CASE v_bag_type
+    WHEN 'ORGANIC'   THEN v_amount_impact := 0;
+    WHEN 'INORGANIC' THEN v_amount_impact := -(p_weight_kg * 20);
+    WHEN 'RECYCLABLE' THEN v_amount_impact := (p_weight_kg * 12);
+    ELSE v_amount_impact := 0;
+  END CASE;
+
+  -- Build description and wallet type
+  v_description := p_weight_kg || ' kg ' || LOWER(v_bag_type) || ' waste disposed';
+  IF v_amount_impact > 0 THEN
+    v_wallet_type := 'disposal_credit';
+  ELSIF v_amount_impact < 0 THEN
+    v_wallet_type := 'fine_debit';
+  ELSE
+    v_wallet_type := 'disposal_credit';
+  END IF;
+
+  -- Insert waste transaction
+  INSERT INTO waste_transactions (citizen_id, qr_code_id, weight_kg, amount_impact)
+  VALUES (v_citizen_id, p_qr_code_id, p_weight_kg, v_amount_impact);
+
+  -- Update wallet balance
+  UPDATE citizens
+  SET wallet_balance = wallet_balance + v_amount_impact
+  WHERE id = v_citizen_id
+  RETURNING wallet_balance INTO v_new_balance;
+
+  -- Log wallet change (skip if amount is 0)
+  IF v_amount_impact <> 0 THEN
+    INSERT INTO wallet_transactions (citizen_id, type, amount, description)
+    VALUES (v_citizen_id, v_wallet_type, v_amount_impact, v_description);
+  END IF;
+
+  RETURN json_build_object(
+    'citizen_id',    v_citizen_id,
+    'bag_type',      v_bag_type,
+    'weight_kg',     p_weight_kg,
+    'amount_impact', v_amount_impact,
+    'new_balance',   v_new_balance
+  );
+END;
+$$ LANGUAGE plpgsql;
+
+-- ============================================================
+-- TRIGGER: sync wallet on waste_transactions changes
+-- When rows are inserted / updated / deleted in the dashboard,
+-- wallet_transactions and citizens.wallet_balance stay in sync.
+-- ============================================================
+CREATE OR REPLACE FUNCTION sync_wallet_on_waste_change()
+RETURNS TRIGGER AS $$
+DECLARE
+  v_citizen_id    UUID;
+  v_qr_code_id    TEXT;
+  v_weight_kg     DECIMAL;
+  v_bag_type      TEXT;
+  v_amount_impact DECIMAL;
+  v_wtx_id        UUID;
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    v_citizen_id := OLD.citizen_id;
+    v_qr_code_id := OLD.qr_code_id;
+    v_weight_kg  := OLD.weight_kg;
+  ELSE
+    v_citizen_id := NEW.citizen_id;
+    v_qr_code_id := NEW.qr_code_id;
+    v_weight_kg  := NEW.weight_kg;
+  END IF;
+
+  SELECT bag_type INTO v_bag_type FROM qr_bags WHERE qr_code_id = v_qr_code_id;
+  IF v_bag_type IS NULL THEN v_bag_type := 'ORGANIC'; END IF;
+
+  CASE v_bag_type
+    WHEN 'ORGANIC'    THEN v_amount_impact := 0;
+    WHEN 'INORGANIC'  THEN v_amount_impact := -(v_weight_kg * 20);
+    WHEN 'RECYCLABLE' THEN v_amount_impact := (v_weight_kg * 12);
+    ELSE v_amount_impact := 0;
+  END CASE;
+
+  -- Reverse old wallet_transaction on UPDATE or DELETE
+  IF TG_OP IN ('UPDATE', 'DELETE') THEN
+    SELECT id INTO v_wtx_id FROM wallet_transactions
+    WHERE citizen_id = v_citizen_id
+      AND description ILIKE '%' || OLD.qr_code_id || '%'
+    ORDER BY created_at DESC LIMIT 1;
+    IF v_wtx_id IS NOT NULL THEN
+      DELETE FROM wallet_transactions WHERE id = v_wtx_id;
+    END IF;
+  END IF;
+
+  -- Create new wallet_transaction on INSERT or UPDATE
+  IF TG_OP IN ('INSERT', 'UPDATE') AND v_amount_impact <> 0 THEN
+    INSERT INTO wallet_transactions (citizen_id, type, amount, description)
+    VALUES (
+      v_citizen_id,
+      CASE WHEN v_amount_impact > 0 THEN 'disposal_credit' ELSE 'fine_debit' END,
+      v_amount_impact,
+      v_weight_kg || ' kg ' || LOWER(v_bag_type) || ' waste disposed'
+    );
+  END IF;
+
+  -- Recalculate wallet_balance from all wallet_transactions
+  UPDATE citizens
+  SET wallet_balance = COALESCE((
+    SELECT SUM(amount) FROM wallet_transactions WHERE citizen_id = v_citizen_id
+  ), 0)
+  WHERE id = v_citizen_id;
+
+  IF TG_OP = 'DELETE' THEN RETURN OLD; ELSE RETURN NEW; END IF;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_sync_wallet_on_waste
+  AFTER INSERT OR UPDATE OR DELETE ON waste_transactions
+  FOR EACH ROW EXECUTE FUNCTION sync_wallet_on_waste_change();

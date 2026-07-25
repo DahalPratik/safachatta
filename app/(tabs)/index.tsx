@@ -73,7 +73,7 @@ export default function HomeDashboard() {
   }, []);
 
   return (
-    <TabScreenLayout activeTab="home">
+    <TabScreenLayout activeTab="home" walletBalance={citizen?.wallet_balance}>
       <View style={styles.content}>
         {/* Wallet Card */}
         <View style={[styles.walletCard, { backgroundColor: colors.primaryContainer }]}>

@@ -19,8 +19,16 @@ CREATE POLICY "waste_tx_select_public" ON waste_transactions
 
 -- Wallet transactions: public read for demo
 DROP POLICY IF EXISTS "wallet_tx_select_own" ON wallet_transactions;
+DROP POLICY IF EXISTS "wallet_tx_insert_own" ON wallet_transactions;
 CREATE POLICY "wallet_tx_select_public" ON wallet_transactions
   FOR SELECT USING (true);
+CREATE POLICY "wallet_tx_insert_public" ON wallet_transactions
+  FOR INSERT WITH CHECK (true);
+
+-- Citizens: allow RPC to update wallet_balance
+DROP POLICY IF EXISTS "citizens_update_own" ON citizens;
+CREATE POLICY "citizens_update_all" ON citizens
+  FOR UPDATE USING (true);
 
 -- Orders: public read for demo
 DROP POLICY IF EXISTS "orders_select_own" ON orders;
@@ -35,4 +43,5 @@ CREATE POLICY "reports_select_public" ON reports
 -- Ensure realtime is enabled
 ALTER PUBLICATION supabase_realtime ADD TABLE citizens;
 ALTER PUBLICATION supabase_realtime ADD TABLE waste_transactions;
+ALTER PUBLICATION supabase_realtime ADD TABLE wallet_transactions;
 ALTER PUBLICATION supabase_realtime ADD TABLE orders;

@@ -10,6 +10,7 @@ interface TabScreenLayoutProps {
   children: React.ReactNode;
   scroll?: boolean;
   contentPadding?: boolean;
+  walletBalance?: number;
 }
 
 export function TabScreenLayout({
@@ -17,13 +18,14 @@ export function TabScreenLayout({
   children,
   scroll = true,
   contentPadding = true,
+  walletBalance,
 }: TabScreenLayoutProps) {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? 'light'];
 
   return (
     <View style={[styles.container, { backgroundColor: colors.surfaceBright }]}>
-      <TopAppBar />
+      <TopAppBar walletBalance={walletBalance} />
       {scroll ? (
         <ScrollView
           style={styles.scrollView}

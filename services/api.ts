@@ -83,3 +83,12 @@ export async function fetchCollectionPoints() {
   if (error) throw error;
   return data;
 }
+
+export async function processBagScan(qrCodeId: string, weightKg: number) {
+  const { data, error } = await supabase.rpc('process_bag_scan', {
+    p_qr_code_id: qrCodeId,
+    p_weight_kg: weightKg,
+  });
+  if (error) throw error;
+  return data;
+}

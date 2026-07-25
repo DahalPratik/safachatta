@@ -32,37 +32,7 @@ interface RawTransaction {
   created_at: string;
 }
 
-const MOCK_DATA: { [key: string]: MonthData } = {
-  '2026-6': {
-    1: { organic: 4.0, inorganic: 2.0, recyclable: 1.0 },
-    3: { organic: 3.5, inorganic: 1.5, recyclable: 0.7 },
-    5: { organic: 5.2, inorganic: 2.9, recyclable: 1.9 },
-    8: { organic: 4.3, inorganic: 2.2, recyclable: 1.3 },
-    10: { organic: 3.8, inorganic: 1.8, recyclable: 0.9 },
-    12: { organic: 5.6, inorganic: 3.2, recyclable: 2.3, fine: 'Overfilled bin', fineAmount: 50 },
-    15: { organic: 4.5, inorganic: 2.3, recyclable: 1.4 },
-    17: { organic: 3.9, inorganic: 1.9, recyclable: 1.0 },
-    19: { organic: 5.0, inorganic: 2.7, recyclable: 1.7 },
-    22: { organic: 4.1, inorganic: 2.0, recyclable: 1.1 },
-    24: { organic: 3.7, inorganic: 1.6, recyclable: 0.7 },
-    26: { organic: 5.3, inorganic: 3.0, recyclable: 2.0 },
-    29: { organic: 4.2, inorganic: 2.1, recyclable: 1.2 },
-  },
-  '2026-7': {
-    1: { organic: 3.6, inorganic: 1.7, recyclable: 0.8 },
-    3: { organic: 5.1, inorganic: 2.8, recyclable: 1.8 },
-    6: { organic: 4.0, inorganic: 2.0, recyclable: 1.0 },
-    8: { organic: 3.8, inorganic: 1.8, recyclable: 0.9 },
-    10: { organic: 5.4, inorganic: 3.0, recyclable: 2.0, fine: 'Cross-contamination', fineAmount: 50 },
-    13: { organic: 4.3, inorganic: 2.2, recyclable: 1.3 },
-    15: { organic: 3.9, inorganic: 1.9, recyclable: 1.0 },
-    18: { organic: 5.6, inorganic: 3.2, recyclable: 2.3 },
-    20: { organic: 4.5, inorganic: 2.3, recyclable: 1.4 },
-    22: { organic: 3.7, inorganic: 1.7, recyclable: 0.8 },
-    25: { organic: 5.0, inorganic: 2.7, recyclable: 1.7 },
-    27: { organic: 4.1, inorganic: 2.0, recyclable: 1.1 },
-  },
-};
+const MOCK_DATA: { [key: string]: MonthData } = {};
 
 function buildMonthDataFromTx(rows: RawTransaction[]): { [key: string]: MonthData } {
   const map: { [key: string]: MonthData } = {};
