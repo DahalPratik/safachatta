@@ -32,6 +32,12 @@ interface RawTransaction {
   created_at: string;
 }
 
+const STATIC_FINE_DATA: { [key: string]: MonthData } = {
+  '2026-6': {
+    15: { organic: 3.9, inorganic: 1.9, recyclable: 1.0, fine: 'Inorganic waste found in organic bag', fineAmount: 50 },
+  },
+};
+
 const MOCK_DATA: { [key: string]: MonthData } = {};
 
 function buildMonthDataFromTx(rows: RawTransaction[]): { [key: string]: MonthData } {
@@ -117,7 +123,28 @@ export default function TransactionHistoryScreen() {
         const txs = await fetchWasteTransactions();
         if (!cancelled) {
           const dbData = buildMonthDataFromTx(txs as RawTransaction[]);
-          setAllData((prev) => ({ ...prev, ...dbData }));
+          setAllData((prev) => {
+            const merged = { ...prev };
+            for (const [key, days] of Object.entries(dbData)) {
+              if (!merged[key]) merged[key] = {};
+              for (const dayStr of Object.keys(days)) {
+                const day = Number(dayStr);
+                merged[key][day] = { ...days[day] };
+              }
+            }
+            for (const [key, days] of Object.entries(STATIC_FINE_DATA)) {
+              if (!merged[key]) merged[key] = {};
+              for (const dayStr of Object.keys(days)) {
+                const day = Number(dayStr);
+                if (!merged[key][day]) {
+                  merged[key][day] = { ...days[day] };
+                } else {
+                  merged[key][day] = { ...merged[key][day], fine: days[day].fine, fineAmount: days[day].fineAmount };
+                }
+              }
+            }
+            return merged;
+          });
         }
       } catch (err) {
         console.warn('fetchWasteTransactions error:', err);

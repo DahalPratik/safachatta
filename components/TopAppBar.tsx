@@ -43,6 +43,16 @@ export function TopAppBar({ showBack = false, onBackPress, walletBalance }: TopA
         read: false,
       },
       {
+        id: 'fine-mixed-waste',
+        icon: 'gavel',
+        iconColor: '#ba1a1a',
+        bgColor: 'rgba(186,26,26,0.12)',
+        title: 'Fine: Mixed Waste Detected',
+        body: 'Inorganic waste was found in your organic bag during collection on 15 Jul. A penalty of Rs. 50 has been deducted from your wallet.',
+        time: '5 days ago',
+        read: false,
+      },
+      {
         id: 'collection-reminder',
         icon: 'local-shipping',
         iconColor: colors.primary,
